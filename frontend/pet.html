@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Infinex Pet</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: transparent !important;
+        overflow: hidden;
+        font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+        user-select: none;
+      }
+      .pet-shell {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+      }
+      .pet-frame {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+        background: transparent !important;
+      }
+      .pet-topbar {
+        position: fixed;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-4px);
+        z-index: 20;
+        height: 28px;
+        max-width: calc(100% - 10px);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 5px 0 8px;
+        border-radius: 999px;
+        background: rgba(16, 18, 28, 0.72);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+        color: rgba(255, 255, 255, 0.94);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .pet-shell:hover .pet-topbar,
+      .pet-shell.is-hovered .pet-topbar,
+      .pet-shell.is-loading .pet-topbar {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateX(-50%) translateY(0);
+      }
+      .pet-drag-area {
+        height: 100%;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: grab;
+        min-width: 0;
+        padding-right: 2px;
+      }
+      .pet-drag-area:active {
+        cursor: grabbing;
+      }
+      .pet-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #a78bfa;
+        box-shadow: 0 0 8px rgba(167, 139, 250, 0.85);
+        flex-shrink: 0;
+      }
+      .pet-name {
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 88px;
+      }
+      .pet-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+      .pet-ctrl-btn {
+        height: 20px;
+        min-width: 20px;
+        padding: 0 5px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .pet-ctrl-btn:hover {
+        background: rgba(255, 255, 255, 0.22);
+        border-color: rgba(255, 255, 255, 0.34);
+      }
+      .pet-ctrl-btn.is-on {
+        background: rgba(167, 139, 250, 0.36);
+        border-color: rgba(196, 181, 253, 0.78);
+        color: #fff;
+        box-shadow: 0 0 10px rgba(167, 139, 250, 0.45);
+      }
+      .pet-ctrl-btn.close-btn:hover {
+        background: rgba(239, 68, 68, 0.78);
+        border-color: rgba(248, 113, 113, 0.95);
+        color: #fff;
+      }
+      .pet-loading-badge {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+      .pet-shell.is-loading .pet-loading-badge {
+        opacity: 1;
+      }
+      .pet-loading-pill {
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(16, 18, 28, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: rgba(255, 255, 255, 0.88);
+        font-size: 11px;
+        backdrop-filter: blur(10px);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="pet-shell" class="pet-shell">
+      <iframe
+        id="pet-frame"
+        class="pet-frame"
+        title="桌面宠物"
+        allow="autoplay"
+        allowtransparency="true"
+        sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+      ></iframe>
+      <div class="pet-topbar">
+        <div class="pet-drag-area" title="左键拖动/抛掷桌宠 · 右键拖动旋转或揉捏 3D 宠物">
+          <span class="pet-dot"></span>
+          <span id="pet-title" class="pet-name">毛绒小团子</span>
+        </div>
+        <div class="pet-controls">
+          <button id="btn-pet-roam" class="pet-ctrl-btn" title="开启/关闭全桌面自由漫游">漫游</button>
+          <button id="btn-pet-switch" class="pet-ctrl-btn" title="切换下一个萌物">切换</button>
+          <button id="btn-pet-size" class="pet-ctrl-btn" title="切换桌宠窗口大小">M</button>
+          <button id="btn-pet-dock" class="pet-ctrl-btn close-btn" title="收回到 Infinex 面板">收回</button>
+        </div>
+      </div>
+      <div class="pet-loading-badge">
+        <span class="pet-loading-pill">唤醒萌物中...</span>
+      </div>
+    </div>
+    <script src="pet.js"></script>
+  </body>
+</html>

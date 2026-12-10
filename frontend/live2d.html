@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Infinex Live2D</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: transparent !important;
+        overflow: hidden;
+        font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+        user-select: none;
+      }
+      .l2d-shell {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+      }
+      .l2d-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: grab;
+      }
+      .l2d-canvas:active {
+        cursor: grabbing;
+      }
+      .l2d-topbar {
+        position: fixed;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-4px);
+        z-index: 20;
+        height: 28px;
+        max-width: calc(100% - 10px);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 5px 0 8px;
+        border-radius: 999px;
+        background: rgba(16, 18, 28, 0.76);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+        color: rgba(255, 255, 255, 0.94);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .l2d-shell:hover .l2d-topbar,
+      .l2d-shell.is-hovered .l2d-topbar,
+      .l2d-shell.is-loading .l2d-topbar {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateX(-50%) translateY(0);
+      }
+      .l2d-drag-area {
+        height: 100%;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: grab;
+        min-width: 0;
+        padding-right: 2px;
+      }
+      .l2d-drag-area:active {
+        cursor: grabbing;
+      }
+      .l2d-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #a78bfa;
+        box-shadow: 0 0 8px rgba(167, 139, 250, 0.85);
+        flex-shrink: 0;
+      }
+      .l2d-name {
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 76px;
+      }
+      .l2d-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+      .l2d-ctrl-btn {
+        height: 20px;
+        min-width: 20px;
+        padding: 0 5px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .l2d-ctrl-btn:hover {
+        background: rgba(255, 255, 255, 0.22);
+        border-color: rgba(255, 255, 255, 0.34);
+      }
+      .l2d-ctrl-btn.close-btn:hover {
+        background: rgba(239, 68, 68, 0.78);
+        border-color: rgba(248, 113, 113, 0.95);
+        color: #fff;
+      }
+      .l2d-speech {
+        position: fixed;
+        left: 50%;
+        top: 42px;
+        transform: translateX(-50%) translateY(-6px);
+        max-width: calc(100% - 24px);
+        padding: 6px 11px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #f8fafc;
+        font-size: 11px;
+        line-height: 1.4;
+        text-align: center;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        z-index: 15;
+      }
+      .l2d-speech.visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+      .l2d-loading-badge {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+      .l2d-shell.is-loading .l2d-loading-badge {
+        opacity: 1;
+      }
+      .l2d-loading-pill {
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(16, 18, 28, 0.74);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 11px;
+        backdrop-filter: blur(10px);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="l2d-shell" class="l2d-shell">
+      <canvas id="l2d-canvas" class="l2d-canvas"></canvas>
+      <div id="l2d-speech" class="l2d-speech" aria-live="polite"></div>
+      <div class="l2d-topbar">
+        <div class="l2d-drag-area" title="按住拖动桌宠位置">
+          <span class="l2d-dot"></span>
+          <span id="l2d-title" class="l2d-name">Live2D</span>
+        </div>
+        <div class="l2d-controls">
+          <button id="btn-l2d-motion" class="l2d-ctrl-btn" title="触发下一个动作">动作</button>
+          <button id="btn-l2d-expr" class="l2d-ctrl-btn" title="切换表情">表情</button>
+          <button id="btn-l2d-switch" class="l2d-ctrl-btn" title="切换下一个角色">切换</button>
+          <button id="btn-l2d-size" class="l2d-ctrl-btn" title="切换窗口尺寸 (S/M/L)">M</button>
+          <button id="btn-l2d-dock" class="l2d-ctrl-btn close-btn" title="收回到 Infinex 面板">收回</button>
+        </div>
+      </div>
+      <div class="l2d-loading-badge">
+        <span class="l2d-loading-pill">唤醒角色中...</span>
+      </div>
+    </div>
+    <script src="live2d_engine.js"></script>
+    <script src="live2d_win.js"></script>
+  </body>
+</html>
