@@ -1,5 +1,7 @@
 # Infinex
 
+Windows desktop dock and productivity hub: an edge-snapping bar that captures taskbar windows, keeps clipboard history and notes, and can detach a Live2D desktop pet. Built with Tauri 2, Rust, Win32, and a zero-SDK WebGL2 Live2D runtime.
+
 轻量级 Windows 桌面贴边流体玻璃工作台与效率中枢（基于 Tauri v2 + Rust + Win32 API + Vanilla HTML/CSS/JS）。
 
 ## 主要特性
