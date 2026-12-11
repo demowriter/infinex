@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows x64 installers
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Add WiX to PATH
+        shell: pwsh
+        run: |
+          $candle = Get-ChildItem "C:\Program Files (x86)\WiX Toolset*\bin\candle.exe" | Select-Object -First 1
+          if (-not $candle) { throw "WiX candle.exe was not found on the runner" }
+          $candle.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Install Tauri CLI
+        run: npm install -g @tauri-apps/cli@2
+
+      - name: Build NSIS and MSI
+        shell: pwsh
+        run: |
+          $tauri = Join-Path (npm prefix -g) "tauri.cmd"
+          & $tauri build --bundles nsis,msi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Infinex ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          body: |
+            Infinex ${{ github.ref_name }} Windows x64 安装包。
+
+            ### 下载
+            - `*-setup.exe`：NSIS 安装程序，日常安装用这个
+            - `*.msi`：MSI 安装程序
+
+            需要 Windows 10/11。若系统没有 Microsoft Edge WebView2 Runtime，安装程序会引导安装。安装包未做代码签名，SmartScreen 可能提示未知发布者。
+          files: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

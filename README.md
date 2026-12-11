@@ -37,6 +37,24 @@ cargo build --release
 - Live2D 角色目录：`%APPDATA%\Infinex\live2d_models\`
 - Live2D 动作参数覆盖：`%APPDATA%\Infinex\live2d_motions.json`
 
+## 下载与发布
+
+安装包发布在 [GitHub Releases](https://github.com/demowriter/infinex/releases)。`Cargo.toml` 和 `src-tauri/tauri.conf.json` 里的版本已经是 `0.1.0` 时，打上附注标签 `v0.1.0` 并推送即可。
+
+推送 `v*` 标签后，`.github/workflows/release.yml` 会在 `windows-latest` 上执行 `tauri build --bundles nsis,msi`，并把安装包挂到对应 Release：
+
+- `Infinex_<version>_x64-setup.exe`：NSIS 安装程序
+- `Infinex_<version>_x64_en-US.msi`：MSI 安装程序
+
+本地打 Windows 安装包：
+
+```powershell
+npm install -g @tauri-apps/cli@2
+tauri build --bundles nsis,msi
+```
+
+安装包目录：`src-tauri/target/release/bundle/`。
+
 ## License
 
 [MIT](./LICENSE)
