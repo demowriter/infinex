@@ -1,21 +1,5 @@
-# Rust / Tauri build artifacts
-**/target/
-**/gen/
-*.exe
-*.dll
-*.pdb
-*.lnk
-
-# Node / Web
-node_modules/
-dist/
-
-# Python / Scratch
-**/__pycache__/
-*.pyc
-
-# OS / Editor
-.DS_Store
+/target/
+/dist/
+/.idea/
+/.vscode/
 Thumbs.db
-.vscode/
-.idea/
